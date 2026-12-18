@@ -57,7 +57,7 @@ def done(files=None, summary="done", notes="-", write=None):
 
 
 def verdict(v="approve", issues=None, summary=None):
-    return {"handoff": {"verdict": v, "summary": summary or f"{v}!", "issues": issues or []}}
+    return {"handoff": {"verdict": v, "summary": summary or f"{v}.", "issues": issues or []}}
 
 
 ISSUE = {"severity": "major", "location": "site/index.html", "problem": "hero image has no alt text", "fix": "add alt"}

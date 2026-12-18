@@ -34,7 +34,7 @@ def finish(files, summary="done", notes="none"):
 
 
 def review(verdict, issues=()):
-    return message(tool_call("submit_review", verdict=verdict, summary=f"{verdict}!", issues=list(issues)))
+    return message(tool_call("submit_review", verdict=verdict, summary=f"{verdict}.", issues=list(issues)))
 
 
 def write(path, content):

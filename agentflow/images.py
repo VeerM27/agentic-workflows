@@ -175,7 +175,7 @@ def cutout(src: str | Path, out: str | Path, root: str | Path, tolerance: int = 
     border = [(x, 0) for x in range(w)] + [(x, h - 1) for x in range(w)] + \
              [(0, y) for y in range(h)] + [(w - 1, y) for y in range(h)]
     corners = [small.getpixel(p) for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
-    bg = tuple(sorted(c[i] for c in corners)[1] for i in range(3))  # robust "typical corner" colour
+    bg = tuple(sorted(c[i] for c in corners)[1] for i in range(3))  # a middle corner value per channel, so one odd corner doesn't throw it off
     limit = int(tolerance) * 3
     for seed in border[:: max(1, len(border) // 400)] + border[-1:]:
         p = px[seed]
