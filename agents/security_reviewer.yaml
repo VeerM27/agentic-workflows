@@ -3,7 +3,7 @@ name: security_reviewer
 description: Reviews the page for web security and privacy problems. Reports only.
 role: reviewer
 model: fast
-effort: high
+effort: medium
 tools: [list_files, read_file, prepare_image]
 skills: [web-security-checklist]
 

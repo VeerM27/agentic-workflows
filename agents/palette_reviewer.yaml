@@ -3,7 +3,7 @@ name: palette_reviewer
 description: Checks palettes for accessibility, harmony, industry fit and real-world usability.
 role: reviewer
 model: fast
-effort: high
+effort: medium
 tools: [list_files, read_file, render_page, check_contrast]
 
 inputs:

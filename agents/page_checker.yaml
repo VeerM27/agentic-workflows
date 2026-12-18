@@ -3,7 +3,7 @@ name: page_checker
 description: Checks the built page against the plan, the designs, accessibility and motion quality. Reports only.
 role: reviewer
 model: fast
-effort: high
+effort: medium
 tools: [list_files, read_file, render_page, check_contrast]
 skills: [svg-scroll-animation, accessibility-qa-checklist]
 
