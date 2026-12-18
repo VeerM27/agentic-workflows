@@ -41,5 +41,5 @@ approvals:
 notify:
   command:
 
-# Kept outside this repo so the repo's own CLAUDE.md (developer notes) isn't picked up by agents.
+# I keep runs outside the repo so agents don't pick up any CLAUDE.md or other notes in this folder.
 runs_dir: ~/agentflow-runs

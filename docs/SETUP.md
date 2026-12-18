@@ -22,8 +22,8 @@ subscription. Install Claude Code, run `claude auth login` with your Pro/Max acc
   sessions so the subscription is used. `doctor` warns you about it.
 - **Model access:** if your plan doesn't include a model, change the `default` alias in `agentflow.yaml`
   (e.g. to `claude-sonnet-5-5`).
-- **Runs folder:** runs are written to `~/agentflow-runs` (outside this repo), so the repo's own
-  `CLAUDE.md` doesn't leak into agent sessions.
+- **Runs folder:** runs are written to `~/agentflow-runs` (outside this repo), so agents don't pick
+  up any CLAUDE.md or other notes I keep in this folder.
 
 ## 1. One-time setup
 
@@ -254,5 +254,3 @@ output quality changed.
 - **New tools**: add a schema and a `_tool_<name>` method in `agentflow/tools.py`, then list the tool in an agent.
 - **Library use**: `Orchestrator(workflow, approver=...)` takes any object with
   `confirm_start(plan)` and `decide(view) -> Decision`.
-
-When you ask Claude Code to change this repo, it reads `CLAUDE.md`, which describes these conventions.
