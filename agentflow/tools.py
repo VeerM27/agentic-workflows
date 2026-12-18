@@ -53,7 +53,11 @@ WORKSPACE_TOOLS: dict[str, dict] = {
     "read_file": {
         "description": "Read a file from the workspace. Text files are returned as text; PNG/JPEG/GIF/WebP images are returned as images you can see.",
         "input_schema": _schema(
-            {"path": {"type": "string", "description": "File path relative to the workspace root."}},
+            {
+                "path": {"type": "string", "description": "File path relative to the workspace root."},
+                "offset": {"type": "integer", "description": "First line to read, counting from 1 (text files only)."},
+                "limit": {"type": "integer", "description": "How many lines to read from offset (text files only)."},
+            },
             ["path"],
         ),
     },
@@ -400,7 +404,7 @@ class ToolExecutor:
             return "(no files)"
         return "\n".join(files)
 
-    def _tool_read_file(self, path: str) -> str | list[dict]:
+    def _tool_read_file(self, path: str, offset: int | None = None, limit: int | None = None) -> str | list[dict]:
         resolved = self.workspace.resolve(path)
         media_type = IMAGE_MEDIA_TYPES.get(resolved.suffix.lower())
         data = self.workspace.read_bytes(path)
@@ -410,9 +414,27 @@ class ToolExecutor:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
             raise ToolError(f"{path} is a binary file and cannot be read as text")
-        if len(data) > MAX_READ_BYTES:
-            return text[:MAX_READ_BYTES] + f"\n\n[truncated: file is {len(data)} bytes, showing the first {MAX_READ_BYTES}]"
-        return text
+        if (offset is not None and offset < 1) or (limit is not None and limit < 1):
+            raise ToolError("offset and limit must be 1 or more")
+        lines = text.splitlines(keepends=True)
+        first = offset or 1
+        if first > len(lines) and lines:
+            raise ToolError(f"{path} has only {len(lines)} lines")
+        chosen = lines[first - 1 : first - 1 + limit if limit else None]
+        out, size = [], 0
+        for line in chosen:  # stop at a line boundary once the size cap is reached
+            size += len(line.encode("utf-8"))
+            if size > MAX_READ_BYTES and out:
+                break
+            out.append(line)
+        result = "".join(out)
+        if len(out) < len(chosen):
+            last = first + len(out) - 1
+            result += (
+                f"\n\n[truncated: file is {len(data)} bytes and {len(lines)} lines; showing lines {first} to {last}. "
+                f"Read more with offset={last + 1} (and limit for fewer lines).]"
+            )
+        return result
 
     def _tool_write_file(self, path: str, content: str) -> str:
         size = self.workspace.write_text(path, content)

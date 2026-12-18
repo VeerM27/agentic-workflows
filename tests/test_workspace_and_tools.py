@@ -77,3 +77,18 @@ def test_render_html_screenshot_defaults_to_one_viewport():
     from agentflow.tools import render_html_screenshot
 
     assert inspect.signature(render_html_screenshot).parameters["full_page"].default is False
+
+
+def test_read_file_line_ranges_and_truncation_hint(tmp_path, monkeypatch):
+    import agentflow.tools as tools
+
+    ws = Workspace(tmp_path)
+    ws.write_text("f.txt", "".join(f"line {i}\n" for i in range(1, 11)))
+    ex = ToolExecutor(ws)
+    assert ex.run("read_file", {"path": "f.txt"}).content == ws.resolve("f.txt").read_text()
+    assert ex.run("read_file", {"path": "f.txt", "offset": 3, "limit": 2}).content == "line 3\nline 4\n"
+    assert ex.run("read_file", {"path": "f.txt", "offset": 0}).is_error
+
+    monkeypatch.setattr(tools, "MAX_READ_BYTES", 20)  # room for two 7-byte lines
+    out = ex.run("read_file", {"path": "f.txt", "offset": 2}).content
+    assert out.startswith("line 2\nline 3\n") and "showing lines 2 to 3" in out and "offset=4" in out
