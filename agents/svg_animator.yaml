@@ -2,6 +2,7 @@ version: 1
 name: svg_animator
 description: Builds scroll-driven SVG animations (path drawing, reveals, parallax, pinned sequences) with fallbacks.
 role: producer
+model: default
 effort: high
 max_turns: 50
 tools: [list_files, read_file, write_file, edit_file, render_page, check_contrast]

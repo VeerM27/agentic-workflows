@@ -2,6 +2,7 @@ version: 1
 name: ux_designer
 description: Designs the pages as static, high-fidelity HTML/CSS mockups plus a design system, from text and/or images.
 role: producer
+model: default
 effort: high
 tools: [list_files, read_file, write_file, edit_file, render_page, check_contrast]
 skills: [frontend-design]

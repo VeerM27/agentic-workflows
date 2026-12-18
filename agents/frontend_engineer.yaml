@@ -2,6 +2,7 @@ version: 1
 name: frontend_engineer
 description: Builds the working web app from the spec and the approved designs.
 role: producer
+model: default
 effort: high
 max_turns: 60
 tools: [list_files, read_file, write_file, edit_file, delete_file, render_page, check_contrast]

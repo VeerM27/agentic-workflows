@@ -2,6 +2,7 @@ version: 1
 name: palette_designer
 description: Creates distinct, accessible colour palettes (with type pairings) as design tokens and a visual preview.
 role: producer
+model: default
 effort: high
 tools: [list_files, read_file, write_file, edit_file, render_page, check_contrast]
 skills: [theme-factory]

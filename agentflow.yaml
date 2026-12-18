@@ -7,9 +7,12 @@ version: 1
 #   api          through the Claude API with an API key (billed separately, no subscription limits).
 backend: claude-code
 
-# Model aliases. Agents refer to these names (or say nothing and get `default`), so when a new
-# model ships you change ONE line here instead of every agent file.
-# `default` is used by the makers (designer, coder), `fast` by reviewers, planner and auditors.
+# Model aliases. Every agent names one of these, so when a new model ships I change one line here
+# instead of every agent file.
+# `default` (Opus): the producers that design and build, plus design_reviewer and motion_reviewer,
+# because visual judgement is where the bigger model earns its cost.
+# `fast` (Sonnet): planners, the brief reviewer, checklist reviewers (code, palette, security, page,
+# final), QA and the skill auditor.
 models:
   default: claude-opus-5-5
   fast: claude-sonnet-5-5

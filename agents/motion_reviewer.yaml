@@ -2,6 +2,7 @@ version: 1
 name: motion_reviewer
 description: Reviews scroll animations for choreography, performance, accessibility, fallbacks and SVG quality.
 role: reviewer
+model: default  # visual judgement stays on Opus on purpose
 effort: high
 tools: [list_files, read_file, render_page]
 skills: [svg-scroll-animation]

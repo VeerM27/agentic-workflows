@@ -2,6 +2,7 @@ version: 1
 name: product_planner
 description: Turns a product brief (and optional reference images) into a concrete spec the rest of the team builds from.
 role: producer
+model: fast
 effort: high
 tools: [list_files, read_file, write_file, edit_file]
 

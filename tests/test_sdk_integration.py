@@ -78,7 +78,8 @@ def test_agent_round_trip_through_real_sdk(tmp_path, mock_api):
     base_url, requests = mock_api
     client = anthropic.Anthropic(api_key="test-key", base_url=base_url, max_retries=0)
     spec = load_agents(ROOT / "agents")["ux_designer"]
-    runner = AgentRunner(spec, client, Workspace(tmp_path))
+    # The orchestrator resolves the agent's model alias; do the same here.
+    runner = AgentRunner(spec, client, Workspace(tmp_path), model="claude-opus-5-5")
 
     result = runner.start([{"type": "text", "text": "Design a home page"}])
 
