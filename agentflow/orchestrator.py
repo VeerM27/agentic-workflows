@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from .agent import AgentResult, AgentRunner, Usage
+from .agent import AgentError, AgentResult, AgentRunner, Usage
 from .backends.claude_code import ClaudeCodeRunner, UsageLimitReached
 from .checkpoints import (
     Approver,
@@ -370,6 +370,9 @@ class Orchestrator:
         self.renderer = renderer
         self.approver = approver or self._approver_for(approval_mode or self.project.approval_mode)
         self._runners: dict[tuple[str, str], AgentRunner] = {}
+        # Live reviewers per (step, lane), resumed in later review rounds. Never saved: after a
+        # resume they start fresh.
+        self._reviewers: dict[tuple[str, str], AgentRunner] = {}
         self._lock = threading.RLock()
 
     # --- setup helpers -----------------------------------------------------------------
@@ -903,19 +906,42 @@ class Orchestrator:
         prefix = self._prefix(rec, lane)
         for round_no in range(1, review.max_rounds + 1):
             lane.phase = "review"
-            self.print(f"  ↳ {prefix}review round {round_no}/{review.max_rounds} — {reviewer_spec.name}")
-            args = _clean_args(resolve_refs(review.inputs, self.inputs, self.records))
-            args[REVIEW_WORK_ARG] = StepRecord(id=rec.id, agent=rec.agent, lanes=[lane]).handoff()
-            self._apply_defaults(reviewer_spec, args, f"{step.id} review")
-            reviewer = self._new_runner(reviewer_spec, lane, step, reviewer=True)
-            content = build_task_content(
-                reviewer_spec.inputs,
-                args,
-                staged=self.staged,
-                closing="Review the work above against your criteria, then call `submit_review`.",
-                inline_images=self.backend == "api",
-            )
-            verdict = reviewer.start(content)
+            self.print(f"  > {prefix}review round {round_no}/{review.max_rounds}: {reviewer_spec.name}")
+            handoff = StepRecord(id=rec.id, agent=rec.agent, lanes=[lane]).handoff()
+            reviewer = None if review.fresh_each_round else self._reviewers.get((step.id, lane.key))
+            verdict = None
+            if reviewer is not None:
+                try:
+                    verdict = reviewer.follow_up(
+                        f"The {producer.spec.name} agent has revised the work since your last review. "
+                        f"Its updated hand-off:\n\n{handoff}\n\n"
+                        "1. Re-check each issue you raised.\n"
+                        "2. Look at the files that changed and anything they could affect. Re-render only "
+                        "what changed.\n"
+                        "3. Call `submit_review` with a fresh verdict covering the whole work, listing every "
+                        "issue that is still open."
+                    )
+                except UsageLimitReached:
+                    raise
+                except AgentError as exc:  # e.g. the old session can't be resumed: start a fresh reviewer
+                    self.print(f"  ! {prefix}could not resume {reviewer_spec.name} ({exc}); starting a fresh one")
+                    lane.usage.merge(reviewer.pop_usage())
+                    reviewer = None
+            if reviewer is None:
+                args = _clean_args(resolve_refs(review.inputs, self.inputs, self.records))
+                args[REVIEW_WORK_ARG] = handoff
+                self._apply_defaults(reviewer_spec, args, f"{step.id} review")
+                reviewer = self._new_runner(reviewer_spec, lane, step, reviewer=True)
+                if not review.fresh_each_round:
+                    self._reviewers[(step.id, lane.key)] = reviewer
+                content = build_task_content(
+                    reviewer_spec.inputs,
+                    args,
+                    staged=self.staged,
+                    closing="Review the work above against your criteria, then call `submit_review`.",
+                    inline_images=self.backend == "api",
+                )
+                verdict = reviewer.start(content)
             lane.usage.merge(reviewer.pop_usage())
             lane.reviews.append(verdict)
             self._report_result(verdict, lane)

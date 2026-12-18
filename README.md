@@ -186,11 +186,17 @@ steps:
       agent: design_reviewer
       max_rounds: 3
       on_reject: continue      # or fail
+      fresh_each_round: false  # true: a new reviewer every round instead of resuming the last one
     checkpoint: true           # per-step override
 ```
 
 Later steps reference earlier ones with `${steps.<id>.handoff}` (summary, files, notes, review
 outcome, your feedback) or `.summary`, `.files`, `.notes`, `.verdict`, `.issues`.
+
+In review rounds 2 and later I resume the same reviewer with the producer's updated hand-off, so it
+re-checks its own issues and only re-renders what changed instead of reading everything again. Set
+`fresh_each_round: true` when you want independent eyes every round. After `agentflow resume` the
+reviewer always starts fresh, because live reviewers aren't saved.
 
 **Variants** run in parallel, each in its own copy of the workspace with its own creative direction
 and review loop. The one you choose becomes the main workspace; the others stay in

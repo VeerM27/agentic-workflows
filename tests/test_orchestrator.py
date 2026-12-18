@@ -87,8 +87,10 @@ def test_design_review_loop_revises_until_approved(tmp_path):
 
     reviewer_calls = client.calls_for("design_reviewer")
     assert any("Work to review" in b.get("text", "") for b in reviewer_calls[0]["messages"][0]["content"])
-    assert "fixed contrast" in json.dumps(reviewer_calls[2]["messages"][0]["content"])
-    assert len(reviewer_calls[2]["messages"]) == 1
+    # Round 2 continues the reviewer's conversation with the producer's updated hand-off.
+    assert reviewer_calls[2]["messages"][0] == reviewer_calls[0]["messages"][0]
+    recheck = reviewer_calls[2]["messages"][-1]["content"][0]["text"]
+    assert "fixed contrast" in recheck and "Re-check each issue" in recheck
 
     # Request shape: model from agentflow.yaml alias, adaptive thinking, caching, fallbacks.
     assert first["model"] == "claude-opus-5-5"
@@ -167,11 +169,59 @@ def test_human_feedback_at_checkpoint_goes_to_producer_then_reviewer(tmp_path):
     calls = client.calls_for("ux_designer")
     assert "make the hero much bigger" in calls[2]["messages"][-1]["content"][0]["text"]
     assert len(calls[2]["messages"]) > 1  # same conversation, context kept
-    assert len(client.calls_for("design_reviewer")) == 2  # reviewer re-checked after the human change
+    reviewer_calls = client.calls_for("design_reviewer")
+    assert len(reviewer_calls) == 2  # reviewer re-checked after the human change
+    assert len(reviewer_calls[1]["messages"]) > 1  # the same reviewer, resumed
     rec = result.steps[0]
     assert rec.approved_by == "human"
     assert "make the hero much bigger" in rec.handoff()
     assert (result.run_dir / "checkpoints" / "design.html").exists()
+
+
+def test_fresh_each_round_starts_a_new_reviewer(tmp_path):
+    client = FakeClient(
+        {
+            "ux_designer": [write("p.html", "a"), finish(["p.html"]), write("p.html", "b"), finish(["p.html"])],
+            "design_reviewer": [review("revise", [ISSUE]), review("approve")],
+        }
+    )
+    wf, agents = design_workflow()
+    wf.steps[0].review.fresh_each_round = True
+    orch = Orchestrator(wf, agents, project=api_project(), client=client, runs_dir=tmp_path, approver=AutoApprover(), **QUIET)
+    assert orch.run({"brief": "x"}, run_id="f1").status == "done"
+    reviewer_calls = client.calls_for("design_reviewer")
+    assert len(reviewer_calls[1]["messages"]) == 1
+    assert "Work to review" in json.dumps(reviewer_calls[1]["messages"][0]["content"])
+
+
+def test_reviewer_that_cannot_resume_is_replaced_by_a_fresh_one(tmp_path):
+    client = FakeClient(
+        {
+            "ux_designer": [write("p.html", "a"), finish(["p.html"]), write("p.html", "b"), finish(["p.html"])],
+            "design_reviewer": [review("revise", [ISSUE]), AgentError("session gone"), review("approve")],
+        }
+    )
+    wf, agents = design_workflow()
+    orch = Orchestrator(wf, agents, project=api_project(), client=client, runs_dir=tmp_path, approver=AutoApprover(), **QUIET)
+    assert orch.run({"brief": "x"}, run_id="g1").status == "done"
+    reviewer_calls = client.calls_for("design_reviewer")
+    assert len(reviewer_calls) == 3 and len(reviewer_calls[2]["messages"]) == 1
+
+
+def test_reviewer_starts_fresh_after_pause_and_resume(tmp_path):
+    first = FakeClient({"ux_designer": [write("p.html", "a"), finish(["p.html"])], "design_reviewer": [review("approve")]})
+    wf, agents = design_workflow()
+    orch = Orchestrator(wf, agents, project=api_project(), client=first, runs_dir=tmp_path, approver=PauseApprover(), **QUIET)
+    assert orch.run({"brief": "x"}, run_id="r1").status == "paused"
+
+    second = FakeClient({"ux_designer": [write("p.html", "b"), finish(["p.html"])], "design_reviewer": [review("approve")]})
+    done = Orchestrator.resume(
+        tmp_path / "r1", decisions=[Decision("revise", None, "bigger")], approval_mode="auto",
+        project=api_project(), client=second, **QUIET,
+    )
+    assert done.status == "done"
+    reviewer_calls = second.calls_for("design_reviewer")
+    assert len(reviewer_calls) == 1 and len(reviewer_calls[0]["messages"]) == 1
 
 
 def test_pause_then_resume_with_feedback_and_approval(tmp_path):

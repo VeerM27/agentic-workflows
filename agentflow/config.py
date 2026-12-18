@@ -37,7 +37,7 @@ _WORKFLOW_KEYS = {"version", "name", "description", "agents_dir", "inputs", "ste
 _STEP_KEYS = {"id", "agent", "inputs", "instructions", "review", "skills", "variants", "checkpoint", "fixes"}
 PREFLIGHT_CHECKS = {"skill_audit"}
 SKILL_AUDITOR_AGENT = "skill_auditor"
-_REVIEW_KEYS = {"agent", "max_rounds", "inputs", "on_reject"}
+_REVIEW_KEYS = {"agent", "max_rounds", "inputs", "on_reject", "fresh_each_round"}
 _VARIANT_KEYS = {"count", "directions", "parallel"}
 
 
@@ -115,6 +115,7 @@ class ReviewSpec:
     max_rounds: int = 3
     inputs: dict[str, Any] = field(default_factory=dict)
     on_reject: str = "continue"
+    fresh_each_round: bool = False  # True: a new reviewer every round instead of resuming one
 
 
 @dataclass
@@ -254,7 +255,10 @@ def _parse_review(raw: Any, where: str) -> ReviewSpec | None:
         max_rounds=int(raw.get("max_rounds", 3)),
         inputs=dict(raw.get("inputs") or {}),
         on_reject=raw.get("on_reject", "continue"),
+        fresh_each_round=raw.get("fresh_each_round", False),
     )
+    if not isinstance(review.fresh_each_round, bool):
+        raise ConfigError(f"{where}: review.fresh_each_round must be true or false")
     if review.max_rounds < 1:
         raise ConfigError(f"{where}: review.max_rounds must be at least 1")
     if review.on_reject not in ON_REJECT:

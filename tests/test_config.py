@@ -80,3 +80,10 @@ def test_missing_required_argument(tmp_path):
     wf_path = _write(tmp_path, "wf.yaml", "name: wf\nagents_dir: agents\nsteps:\n  - agent: maker\n")
     wf = load_workflow(wf_path)
     assert any("required input 'brief'" in p for p in validate_workflow(wf, load_agents(agents_dir)))
+
+
+def test_review_fresh_each_round_must_be_a_bool(tmp_path):
+    wf = "name: wf\nsteps:\n  - id: one\n    agent: maker\n    review: {agent: checker, fresh_each_round: %s}\n"
+    assert load_workflow(_write(tmp_path, "ok.yaml", wf % "true")).steps[0].review.fresh_each_round is True
+    with pytest.raises(ConfigError, match="fresh_each_round"):
+        load_workflow(_write(tmp_path, "bad.yaml", wf % "'yes'"))

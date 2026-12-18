@@ -237,6 +237,19 @@ def test_skill_audit_is_skipped_when_nothing_changed(tmp_path, fake_claude):
     assert [c["agent"] for c in fake_claude.calls()].count("skill_auditor") == 1
 
 
+def test_review_round_two_resumes_the_reviewer_session(tmp_path, fake_claude):
+    fake_claude.script({
+        "ux_designer": [done(write={"p.html": "a"}), done(write={"p.html": "b"}, summary="fixed")],
+        "design_reviewer": [verdict("revise", [ISSUE]), verdict("approve")],
+    })
+    wf = load_workflow(ROOT / "workflows" / "design_only.yaml")
+    result = Orchestrator(wf, project=cc_project(tmp_path), approver=AutoApprover(), **QUIET).run({"brief": "x"}, run_id="rv")
+    assert result.status == "done"
+    first, second = fake_claude.calls("design_reviewer")
+    assert first["new_session"] and "--resume" in second["argv"] and second["session"] == first["session"]
+    assert "Re-check each issue" in second["prompt"]
+
+
 def test_usage_limit_pauses_and_resume_continues_the_same_session(tmp_path, fake_claude):
     fake_claude.script(landing_script(
         landing_designer=[{"error": "You've hit your usage limit · resets 5pm"},
