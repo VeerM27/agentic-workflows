@@ -261,7 +261,7 @@ def cmd_contrast(args) -> int:
         for fg, bg in zip(colours[::2], colours[1::2]):
             ratio = contrast_ratio(fg, bg)
             verdict = "AAA" if ratio >= 7 else "AA" if ratio >= 4.5 else "AA large text only" if ratio >= 3 else "FAIL"
-            print(f"{fg} on {bg}: {ratio:.2f}:1 — {verdict}")
+            print(f"{fg} on {bg}: {ratio:.2f}:1 ({verdict})")
     except ToolError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -282,14 +282,14 @@ def cmd_doctor(args) -> int:
     def line(good: bool, text: str) -> None:
         nonlocal ok
         ok = ok and good
-        print(f"  {'✓' if good else '✗'} {text}")
+        print(f"  {'ok' if good else '!!'} {text}")
 
     print(f"Project: {project.source or '(no agentflow.yaml)'}")
     print(f"Backend: {project.backend}")
     if project.backend == "claude-code":
         binary = claude_binary()
         found = shutil.which(binary) or (binary if Path(binary).is_file() else None)
-        line(bool(found), f"Claude Code CLI: {found or 'not found — install Claude Code'}")
+        line(bool(found), f"Claude Code CLI: {found or 'not found. Install Claude Code'}")
         if found:
             version = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=30)
             print(f"      {version.stdout.strip() or version.stderr.strip()}")
@@ -302,7 +302,7 @@ def cmd_doctor(args) -> int:
             logged_in = bool(info.get("loggedIn", info.get("logged_in", status.returncode == 0)))
             method = info.get("authMethod") or info.get("auth_method") or info.get("subscriptionType") or ""
             line(logged_in, f"Logged in to Claude Code{f' ({method})' if method else ''}" if logged_in
-                 else "Not logged in — run `claude auth login` with your Claude (Pro/Max) account")
+                 else "Not logged in. Run `claude auth login` with your Claude (Pro/Max) account")
         for var in API_CREDENTIAL_VARS:
             if os.environ.get(var):
                 print(f"  ! {var} is set in your shell. agentflow removes it for Claude Code runs so your "
@@ -316,7 +316,7 @@ def cmd_doctor(args) -> int:
 
         line(True, "Playwright installed (screenshots available)")
     except ImportError:
-        print("  ! Playwright not installed — screenshots unavailable (`pip install -e '.[render]'`)")
+        print("  ! Playwright isn't installed, so screenshots are unavailable (`pip install -e '.[render]'`)")
     if project.skills_manifest and project.skills_manifest.is_file():
         problems = SkillLibrary(project.skills_manifest).verify()
         line(not problems, "Skills match the lockfile" if not problems else "Skills: " + "; ".join(problems))
@@ -453,7 +453,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
-        print("\ninterrupted — progress is saved; continue with `agentflow resume <run dir>`", file=sys.stderr)
+        print("\ninterrupted. Progress is saved; continue with `agentflow resume <run dir>`", file=sys.stderr)
         return 130
     except Exception as exc:  # API and workflow errors: report without a traceback wall
         import anthropic
@@ -462,13 +462,13 @@ def main(argv: list[str] | None = None) -> int:
 
         cause = exc.__cause__ if isinstance(exc, WorkflowError) and exc.__cause__ else exc
         if isinstance(cause, anthropic.AuthenticationError):
-            print("error: authentication failed — set ANTHROPIC_API_KEY or run `ant auth login`", file=sys.stderr)
+            print("error: authentication failed. Set ANTHROPIC_API_KEY or run `ant auth login`", file=sys.stderr)
             return 2
         if isinstance(cause, anthropic.APIStatusError):
-            print(f"error: {exc} (HTTP {cause.status_code}); progress is saved — fix and `agentflow resume`", file=sys.stderr)
+            print(f"error: {exc} (HTTP {cause.status_code}); progress is saved. Fix it, then run `agentflow resume`", file=sys.stderr)
             return 1
         if isinstance(cause, anthropic.APIConnectionError):
-            print("error: could not reach the Claude API; progress is saved — `agentflow resume` when back online", file=sys.stderr)
+            print("error: could not reach the Claude API; progress is saved. Run `agentflow resume` when you're back online", file=sys.stderr)
             return 1
         if isinstance(exc, WorkflowError):
             print(f"error: {exc}", file=sys.stderr)

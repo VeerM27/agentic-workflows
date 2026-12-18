@@ -552,9 +552,9 @@ class Orchestrator:
             self.print(self._resume_help(status, pending) + f"\n{usage_line}")
             self.project.notify("paused", run_dir=self.run_dir, step=pending.id if pending else "")
         else:
-            self.print(f"\n✔ Finished. Workspace: {self.workspace.root}\n{usage_line}")
+            self.print(f"\nFinished. Workspace: {self.workspace.root}\n{usage_line}")
             if (self.workspace.root / "site" / "index.html").is_file():
-                self.print(f"\n🌐 Ready to view:  agentflow serve {self.run_dir}")
+                self.print(f"\nReady to view:  agentflow serve {self.run_dir}")
             self.project.notify("finished", run_dir=self.run_dir, workspace=self.workspace.root)
         return RunResult(self.run_dir, self.workspace.root, list(self.records.values()), total, status)
 
@@ -650,7 +650,7 @@ class Orchestrator:
             unknown = [n for n in names if n not in (self.skills.sources if self.skills else {})]
             if unknown:
                 raise WorkflowError(f"unknown skills {unknown}")
-            self.print(f"  ↓ updating skills: {', '.join(names)}")
+            self.print(f"  updating skills: {', '.join(names)}")
             self.skills.update(names, log=self.print)
             problems = self.skills.verify(sorted(self._skills_used()))
             if problems:
@@ -665,13 +665,13 @@ class Orchestrator:
         mode = self.project.skill_audit
         if mode == "off" or self.skills is None:
             return None
-        self.print("\n▶ Preflight — skill audit")
+        self.print("\n== Preflight: skill audit")
         used = sorted(self._skills_used())
         updates = self.skills.check_updates(used, log=self.print)
         cache = self._audit_cache_path()
         cached = json.loads(cache.read_text()) if cache.is_file() else {}
         if mode == "on_change" and not updates and cached.get("fingerprint") == self._audit_fingerprint():
-            self.print("  ✓ no skill updates upstream, and agents/skills unchanged since the last audit — skipping")
+            self.print("  ok: no skill updates upstream, and agents/skills unchanged since the last audit, so skipping it")
             return None
 
         pack = self.run_dir / "preflight" / "workspace"
@@ -679,7 +679,7 @@ class Orchestrator:
         agents = self._audit_agents()
         index = ["# Skill audit pack", "", "## Agents in this workflow", ""]
         for agent in agents:
-            index.append(f"- `{agent.name}` ({agent.role}) — skills: {', '.join(agent.skills) or 'none'}")
+            index.append(f"- `{agent.name}` ({agent.role}), skills: {', '.join(agent.skills) or 'none'}")
             audit_ws.write_text(
                 f"agents/{agent.name}.md",
                 f"# {agent.name}\n\nRole: {agent.role}\nDescription: {agent.description}\n"
@@ -692,13 +692,13 @@ class Orchestrator:
         for name in used:
             skill = self.skills.get(name)
             lock = self.skills.lock.get(name, {})
-            index.append(f"- `{name}` — {self.skills.sources[name].describe()} (pinned {lock.get('commit', 'local')[:10]}): {skill.description}")
+            index.append(f"- `{name}`: {self.skills.sources[name].describe()} (pinned {lock.get('commit', 'local')[:10]}): {skill.description}")
             audit_ws.write_text(f"skills/{name}/SKILL.md", (skill.root / "SKILL.md").read_text(encoding="utf-8"))
             audit_ws.write_text(f"skills/{name}/FILES.txt", "\n".join(skill.files) + "\n")
         index += ["", "## Upstream updates available", ""]
         if updates:
             for u in updates:
-                index.append(f"- `{u.name}`: {(u.locked or 'none')[:10]} → {u.latest[:10]}; changed: {', '.join(u.changed_files)}")
+                index.append(f"- `{u.name}`: {(u.locked or 'none')[:10]} to {u.latest[:10]}; changed: {', '.join(u.changed_files)}")
                 audit_ws.write_text(f"updates/{u.name}.diff", u.skill_md_diff or "(SKILL.md unchanged; other files changed)\n")
         else:
             index.append("- none")
@@ -727,7 +727,7 @@ class Orchestrator:
         ]
         report_path = self.run_dir / "preflight" / "skill-audit.md"
         report_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
-        self.print(f"  ✔ {auditor.name}: {len(result.issues)} finding(s), {len(updates)} update(s) available")
+        self.print(f"  ok {auditor.name}: {len(result.issues)} finding(s), {len(updates)} update(s) available")
         return {"report": "\n".join(report_lines), "report_path": str(report_path), "updatable": [u.name for u in updates]}
 
     # --- steps -------------------------------------------------------------------------
@@ -738,7 +738,7 @@ class Orchestrator:
         rec.error = None
         rec.chosen = None
         started = time.monotonic()
-        self.print(f"\n▶ Step '{step.id}' — {spec.name} ({spec.role})" + (" — continuing" if resume else ""))
+        self.print(f"\n== Step '{step.id}': {spec.name} ({spec.role})" + (", continuing" if resume else ""))
         self._event("step_started", step=step.id, agent=spec.name, resume=resume)
 
         try:
@@ -779,7 +779,7 @@ class Orchestrator:
             rec.status = "failed"
             rec.error = str(exc)
             self._event("step_failed", step=step.id, error=str(exc))
-            self.print(f"  ✖ Step '{step.id}' failed: {exc}")
+            self.print(f"  ! Step '{step.id}' failed: {exc}")
             raise WorkflowError(f"step '{step.id}' failed: {exc}") from exc
         finally:
             rec.seconds = round(rec.seconds + time.monotonic() - started, 1)
@@ -857,7 +857,7 @@ class Orchestrator:
         except Exception as exc:
             lane.status = "failed"
             lane.error = str(exc)
-            self.print(f"  ✖ {self._prefix(rec, lane)}failed: {exc}")
+            self.print(f"  ! {self._prefix(rec, lane)}failed: {exc}")
             self._event("lane_failed", step=step.id, lane=lane.key, error=str(exc))
         finally:
             self._save_state("running")
@@ -874,7 +874,7 @@ class Orchestrator:
         lane.status = "running"
         try:
             if lane.phase == "producer":
-                self.print(f"  ↺ {self._prefix(rec, lane)}continuing {runner.spec.name} where it stopped")
+                self.print(f"  ~ {self._prefix(rec, lane)}continuing {runner.spec.name} where it stopped")
                 try:
                     lane.result = runner.follow_up(
                         "You were interrupted before finishing (for example by a usage limit). Check the workspace "
@@ -896,7 +896,7 @@ class Orchestrator:
         except Exception as exc:
             lane.status = "failed"
             lane.error = str(exc)
-            self.print(f"  ✖ {self._prefix(rec, lane)}failed: {exc}")
+            self.print(f"  ! {self._prefix(rec, lane)}failed: {exc}")
         finally:
             self._save_state("running")
 
@@ -954,7 +954,7 @@ class Orchestrator:
                 break
             lane.rounds += 1
             lane.phase = "producer"
-            self.print(f"  ↻ {prefix}revising ({producer.spec.name}), round {lane.rounds}")
+            self.print(f"  ~ {prefix}revising ({producer.spec.name}), round {lane.rounds}")
             feedback = (
                 f"The {reviewer_spec.name} agent reviewed your work and asked for changes.\n\n"
                 f"Reviewer summary: {verdict.summary}\n\nIssues to address:\n{format_issues(verdict.issues)}\n\n"
@@ -976,7 +976,7 @@ class Orchestrator:
             lane.error = msg
             return
         lane.status = "rejected"
-        self.print(f"  ⚠ {prefix}{msg}; continuing (set on_reject: fail to stop instead)")
+        self.print(f"  ! {prefix}{msg}; continuing (set on_reject: fail to stop instead)")
 
     def _checkpoint_loop(self, step: StepSpec, rec: StepRecord) -> None:
         spec = self.agents[step.agent]
@@ -1033,8 +1033,8 @@ class Orchestrator:
                 rec.approved_by = approved_by
                 rec.status = "rejected" if lane.status == "rejected" else "done"
                 self.print(
-                    f"  ✔ Step '{step.id}' {'approved' if approved_by == 'human' else 'accepted'}"
-                    + (f" — continuing with {lane.key}" if len(rec.lanes) > 1 else "")
+                    f"  ok Step '{step.id}' {'approved' if approved_by == 'human' else 'accepted'}"
+                    + (f", continuing with {lane.key}" if len(rec.lanes) > 1 else "")
                 )
                 self._save_state("running")
                 self._event("step_finished", step=step.id, status=rec.status, lane=lane.key)
@@ -1055,7 +1055,7 @@ class Orchestrator:
 
     def _human_revision(self, step: StepSpec, rec: StepRecord, lane: Lane, feedback: str) -> None:
         rec.status = "running"
-        self.print(f"  ✎ {self._prefix(rec, lane)}revising with your feedback")
+        self.print(f"  ~ {self._prefix(rec, lane)}revising with your feedback")
         runner = self._runners.get((step.id, lane.key)) or self._restore_runner(step, lane)
         lane.human_feedback.append(feedback)
         lane.status = "running"
@@ -1089,7 +1089,7 @@ class Orchestrator:
             raise WorkflowError(f"step '{target_step.id}' has no result to fix")
         ask = "Fix every issue in the report." if feedback.strip().lower() in ("all", "fix all") else feedback.strip()
         rec.status = "running"
-        self.print(f"  ✎ sending fixes to {target_rec.agent} (step '{target_step.id}')")
+        self.print(f"  ~ sending fixes to {target_rec.agent} (step '{target_step.id}')")
 
         variant_ws = Path(tlane.workspace).resolve() != self.workspace.root
         if variant_ws:  # the target agent works in its own folder; bring it up to date first
@@ -1115,7 +1115,7 @@ class Orchestrator:
 
         lane.human_feedback.append(ask)
         lane.rounds += 1
-        self.print(f"  ↳ re-checking — {rec.agent}")
+        self.print(f"  > re-checking: {rec.agent}")
         spec = self.agents[step.agent]
         args = _clean_args(resolve_refs(step.inputs, self.inputs, self.records))
         self._apply_defaults(spec, args, step.id)
@@ -1226,12 +1226,12 @@ class Orchestrator:
     def _report_result(self, r: AgentResult, lane: Lane) -> None:
         tag = f"[{lane.key}] " if lane.key != "main" else ""
         if r.role == "reviewer":
-            icon = "✔" if r.verdict == "approve" else "✎"
-            self.print(f"  {icon} {tag}{r.agent}: {r.verdict} ({len(r.issues)} issue(s)) — {_one_line(r.summary)}")
+            icon = "ok" if r.verdict == "approve" else "~"
+            self.print(f"  {icon} {tag}{r.agent}: {r.verdict} ({len(r.issues)} issue(s)): {_one_line(r.summary)}")
         else:
-            self.print(f"  ✔ {tag}{r.agent}: {_one_line(r.summary)}")
+            self.print(f"  ok {tag}{r.agent}: {_one_line(r.summary)}")
             if r.files:
-                self.print(f"    files: {', '.join(r.files[:8])}{' …' if len(r.files) > 8 else ''}")
+                self.print(f"    files: {', '.join(r.files[:8])}{' ...' if len(r.files) > 8 else ''}")
         self._event("agent_result", lane=lane.key, **asdict(r))
 
     def _agent_event_for(self, lane: Lane) -> Callable[..., None]:
@@ -1244,7 +1244,7 @@ class Orchestrator:
             elif kind == "tool_error":
                 self.print(f"    ! {tag}{data['tool']}: {_one_line(data['error'], 100)}")
             elif kind == "retry":
-                self.print(f"    ↺ {tag}retrying ({data['reason']})")
+                self.print(f"    ~ {tag}retrying ({data['reason']})")
             self._event(kind, lane=lane.key, **data)
 
         return handler
@@ -1291,7 +1291,7 @@ class Orchestrator:
 
 def _one_line(text: str, limit: int = 140) -> str:
     text = " ".join(str(text).split())
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+    return text if len(text) <= limit else text[: limit - 3] + "..."
 
 
 def plan(workflow: WorkflowSpec, agents: dict[str, AgentSpec], project: ProjectConfig | None = None) -> str:
@@ -1317,7 +1317,7 @@ def plan(workflow: WorkflowSpec, agents: dict[str, AgentSpec], project: ProjectC
         if skills:
             lines.append(f"       skills: {', '.join(skills)}")
         for arg, value in step.inputs.items():
-            lines.append(f"       {arg} ← {value}")
+            lines.append(f"       {arg} = {value}")
         if step.variants:
             lines.append(f"       variants: {step.variants.count}")
         if step.review:

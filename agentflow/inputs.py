@@ -193,7 +193,7 @@ def build_task_content(
     for name, value in args.items():
         spec = agent_inputs.get(name) or InputSpec(name=name)
         title = name.replace("_", " ")
-        desc = f" — {spec.description}" if spec.description else ""
+        desc = f": {spec.description}" if spec.description else ""
 
         if name == REVIEW_WORK_ARG:
             blocks.append({"type": "text", "text": f"## Work to review\n\n{value}"})

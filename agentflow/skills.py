@@ -251,7 +251,7 @@ class SkillLibrary:
             entry = self.lock.get(name)
             directory = self.vendor_dir / name
             if entry and entry.get("source") == src.describe() and directory.is_dir() and tree_hash(directory) == entry["hash"]:
-                log(f"  ✓ {name} @ {entry['commit'][:10]}")
+                log(f"  ok {name} @ {entry['commit'][:10]}")
                 continue
             commit = entry["commit"] if entry and entry.get("source") == src.describe() else src.ref
             self._install(src, commit, log)
@@ -295,7 +295,7 @@ class SkillLibrary:
             "synced_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         self._cache.pop(src.name, None)
-        log(f"  ↓ {src.name} @ {commit[:10]}")
+        log(f"  updated {src.name} @ {commit[:10]}")
 
     def _write_lock(self) -> None:
         self.lock = {k: v for k, v in sorted(self.lock.items()) if k in self.sources}

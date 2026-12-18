@@ -226,14 +226,14 @@ def render_view(view: CheckpointView) -> str:
         direction = f" {lane.direction}" if lane.direction else ""
         lines.append(f"\n{label}{direction}".rstrip() or "")
         if lane.status == "failed":
-            lines.append(f"  ✖ failed: {lane.error}")
+            lines.append(f"  ! failed: {lane.error}")
             continue
         lines.append(f"  {lane.summary.strip()}")
         if lane.files:
-            shown = ", ".join(lane.files[:10]) + (" …" if len(lane.files) > 10 else "")
+            shown = ", ".join(lane.files[:10]) + (" ..." if len(lane.files) > 10 else "")
             lines.append(f"  files: {shown}")
         if lane.verdicts:
-            lines.append(f"  review: {' → '.join(lane.verdicts)}")
+            lines.append(f"  review: {', '.join(lane.verdicts)}")
         lines.append(f"  workspace: {lane.workspace}")
     if view.report:
         lines.append(f"\nReport: {view.report}")
@@ -248,7 +248,7 @@ def build_gallery(view: CheckpointView, out: Path) -> Path:
     cards = []
     for lane in view.lanes:
         html_files = [f for f in lane.files if f.endswith((".html", ".svg"))]
-        title = html.escape(f"{lane.key} — {lane.direction}" if lane.direction else lane.key)
+        title = html.escape(f"{lane.key}: {lane.direction}" if lane.direction else lane.key)
         if lane.status == "failed":
             body = f"<p class='err'>Failed: {html.escape(lane.error or '')}</p>"
         else:
@@ -261,7 +261,7 @@ def build_gallery(view: CheckpointView, out: Path) -> Path:
                 if html_files
                 else "<p class='muted'>No HTML output to preview.</p>"
             )
-            verdicts = " → ".join(lane.verdicts) or "not reviewed"
+            verdicts = ", ".join(lane.verdicts) or "not reviewed"
             body = (
                 f"{preview}<p>{html.escape(lane.summary)}</p>"
                 f"<p class='muted'>Review: {html.escape(verdicts)}</p><ul>{links}</ul>"
@@ -281,7 +281,7 @@ def build_gallery(view: CheckpointView, out: Path) -> Path:
   iframe {{ width:100%; height:560px; border:1px solid var(--line); border-radius:8px; background:#fff; }}
   .muted {{ color:var(--muted); }} .err {{ color:#c62828; }}
 </style></head>
-<body><h1>Step “{html.escape(view.step_id)}” · {html.escape(view.agent)}</h1><div class="grid">{''.join(cards)}</div></body></html>
+<body><h1>Step '{html.escape(view.step_id)}' · {html.escape(view.agent)}</h1><div class="grid">{''.join(cards)}</div></body></html>
 """
     out.write_text(page, encoding="utf-8")
     return out

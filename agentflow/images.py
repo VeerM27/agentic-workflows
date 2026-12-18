@@ -138,7 +138,7 @@ def crop(src: str | Path, out: str | Path, box: tuple[int, int, int, int], root:
         raise ImageError(f"box {x},{y},{w},{h} is outside the {im.width}×{im.height} image")
     target = inside(out, root)
     _save(im.crop((x, y, x + w, y + h)), target)
-    return f"Cropped {w}×{h}px from {src} → {out}"
+    return f"Cropped {w}×{h}px from {src} into {out}"
 
 
 def resize(src: str | Path, out: str | Path, width: int, root: str | Path, allow_upscale: bool = False) -> str:
@@ -153,7 +153,7 @@ def resize(src: str | Path, out: str | Path, width: int, root: str | Path, allow
         )
     height = round(im.height * width / im.width)
     _save(im.resize((width, height), Image.Resampling.LANCZOS), inside(out, root))
-    return f"Resized {src} to {width}×{height}px → {out}"
+    return f"Resized {src} to {width}×{height}px as {out}"
 
 
 def cutout(src: str | Path, out: str | Path, root: str | Path, tolerance: int = 12) -> str:
@@ -197,7 +197,7 @@ def cutout(src: str | Path, out: str | Path, root: str | Path, tolerance: int = 
         raise ImageError("save cut-outs as .png or .webp (JPEG has no transparency)")
     _save(im, target)
     kept = sum(mask.histogram()[128:]) / (im.width * im.height)
-    return f"Cut out the background of {src} → {out} ({kept:.0%} of the image kept, transparent elsewhere)"
+    return f"Cut out the background of {src} into {out} ({kept:.0%} of the image kept, transparent elsewhere)"
 
 
 def export(

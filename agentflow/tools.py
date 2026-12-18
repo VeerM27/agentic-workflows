@@ -478,7 +478,7 @@ class ToolExecutor:
             verdict = (
                 "AAA" if ratio >= 7 else "AA" if ratio >= 4.5 else "AA large text only" if ratio >= 3 else "FAIL"
             )
-            lines.append(f"{label}: {ratio:.2f}:1 — {verdict}")
+            lines.append(f"{label}: {ratio:.2f}:1 ({verdict})")
         return "\n".join(lines)
 
     def _tool_prepare_image(self, operation: str, path: str, out: str | None = None, box: list | None = None,
