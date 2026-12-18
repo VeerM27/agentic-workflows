@@ -1,34 +1,35 @@
 # agentflow
 
-Specialised AI agents that pass work to each other to build a product, with you approving every major step.
+I built agentflow so a team of AI agents can pass work to each other and build a product, while I
+approve every major step.
 
-You describe each agent once in YAML: its instructions, the arguments it takes (text, files,
-images), its tools, and the **Claude Code skills** it should use. Workflows chain agents into steps.
-Each step can have a **checker agent** that sends work back until it passes, can explore **several
-variants** in parallel, and ends at a **checkpoint** where you approve, pick a variant, or ask for
-changes in your own words.
+I describe each agent once in YAML: its instructions, the arguments it takes (text, files, images),
+its tools, and the **Claude Code skills** it should use. Workflows chain agents into steps. Each step
+can have a **checker agent** that sends the work back until it passes, can try **several variants**
+in parallel, and ends at a **checkpoint** where I approve, pick a variant, or ask for changes in my
+own words.
 
 ```
 brief + photos + industry
-   │
-   ▼
-product_planner ─▶ ux_designer ×3 variants ⇄ design_reviewer ─▶ you pick one ─▶ frontend_engineer ⇄ code_reviewer ─▶ qa_tester
-   (you approve)       (each checked, side-by-side gallery)          (you approve)        (you approve)            (you approve)
+   |
+   v
+product_planner --> ux_designer x3 variants <-> design_reviewer --> you pick one --> frontend_engineer <-> code_reviewer --> qa_tester
+   (you approve)       (each checked, side-by-side gallery)            (you approve)        (you approve)             (you approve)
 ```
 
-**Runs on your Claude subscription (Pro/Max) through Claude Code. No API key needed.** An API-key
-backend is also available (`backend: api` in `agentflow.yaml`).
+**It runs on a Claude subscription (Pro/Max) through Claude Code, so you don't need an API key.**
+There's also an API-key backend (`backend: api` in `agentflow.yaml`).
 
 | Included workflow | What it does |
 |---|---|
-| `workflows/scroll_landing.yaml` | idea + product photos → skill audit → brief review → plan → design → build → check → security → final review |
-| `workflows/webapp.yaml` | brief → spec → design (N variants) → build → QA |
-| `workflows/design_only.yaml` | text and/or images → designed pages (N variants), checked against design principles |
+| `workflows/scroll_landing.yaml` | idea and product photos, then skill audit, brief review, plan, design, build, check, security and final review |
+| `workflows/webapp.yaml` | brief, then spec, design (N variants), build and QA |
+| `workflows/design_only.yaml` | text and/or images in, designed pages out (N variants), checked against design principles |
 | `workflows/palettes.yaml` | N accessible colour palettes with font pairings and a visual preview |
 | `workflows/svg_scroll_animation.yaml` | scroll-driven SVG animations (N takes), checked for motion quality, performance and accessibility |
 
-**Setting it up for your own work, and keeping it maintainable as models and skills change:**
-see **[docs/SETUP.md](docs/SETUP.md)**.
+To set it up for your own work, and to keep it easy to maintain as models and skills change, see
+**[docs/SETUP.md](docs/SETUP.md)**.
 
 ## Quick start (Pro plan)
 
@@ -67,18 +68,19 @@ agentflow serve ~/agentflow-runs/<run>    # view the finished page
 | 6 | Security | `security_reviewer` | fast | `reports/security.md` |
 | 7 | Final review | `final_reviewer` | fast | `reports/final.md`, then "ready to view" |
 
-Steps 5–7 only report. At each one you approve, or send specific fixes (or `all`) to the coder,
-who fixes them in the same session; then the check runs again.
+Steps 5 to 7 only report. At each one you approve, or send specific fixes (or `all`) to the coder,
+who fixes them in the same session. Then the check runs again.
 
-`default` and `fast` are model aliases in `agentflow.yaml` (Opus and Sonnet by default).
+`default` and `fast` are model aliases in `agentflow.yaml` (Opus and Sonnet out of the box). Every
+agent names one of them.
 
-**Pro-plan usage.** Runs use the same usage limits as your claude.ai chats (a 5-hour window
+**Pro-plan usage.** Runs count towards the same usage limits as your claude.ai chats (a 5-hour window
 plus a weekly limit). If a limit is reached mid-run, the run pauses and saves everything.
-`agentflow resume <run>` continues in the same agent session after the reset. Use one variant
-at a time and keep the skill audit on `on_change` so it only runs when something changed.
+`agentflow resume <run>` carries on in the same agent session after the reset. I'd use one variant
+at a time and keep the skill audit on `on_change`, so it only runs when something changed.
 
 At each checkpoint you see a summary, the reviewer verdicts, and a gallery page
-(`runs/<run>/checkpoints/<step>.html`) showing every variant side by side. Then:
+(`runs/<run>/checkpoints/<step>.html`) with every variant side by side. Then:
 
 ```
   a [variant]            approve (and continue with that variant)
@@ -88,7 +90,7 @@ At each checkpoint you see a summary, the reviewer verdicts, and a gallery page
 
 If you'd rather not wait at the terminal, set `approvals.mode: pause` (or pass
 `--approve-mode pause`). The run saves itself and exits at each checkpoint, a notification can go
-to your phone or Slack, and you continue whenever you're ready:
+to your phone or Slack, and you carry on whenever you're ready:
 
 ```bash
 agentflow resume runs/20261102-142501-webapp --choose v2
@@ -98,21 +100,21 @@ agentflow resume runs/20261102-142501-webapp --choose v2
 agentflow resume runs/20261102-142501-webapp --feedback "warmer palette, larger headings"
 ```
 
-A run that crashes, loses its network connection or is interrupted with Ctrl-C resumes the same way.
+A run that crashes, loses its network connection or is stopped with Ctrl-C resumes the same way.
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `agentflow run WORKFLOW -i name=value … [--inputs-file f.yaml] [--dry-run] [--approve-mode terminal\|pause\|auto] [-y]` | Run a workflow |
-| `agentflow resume RUN_DIR [--approve] [--choose v2] [--feedback "…" --lane v2]` | Continue a paused, stopped or crashed run |
-| `agentflow validate WORKFLOW` | Check references, arguments, skills (CI-friendly) |
+| `agentflow run WORKFLOW -i name=value ... [--inputs-file f.yaml] [--dry-run] [--approve-mode terminal\|pause\|auto] [-y]` | Run a workflow |
+| `agentflow resume RUN_DIR [--approve] [--choose v2] [--feedback "..." --lane v2]` | Continue a paused, stopped or crashed run |
+| `agentflow validate WORKFLOW` | Check references, arguments and skills (works in CI) |
 | `agentflow agents` | List agents with their inputs, tools, skills and resolved model |
 | `agentflow profiles` | List profile libraries (industries) |
 | `agentflow skills list\|sync\|update [names]\|verify` | Manage pinned Claude Code skills |
 | `agentflow doctor` | Check Claude Code login, API-key leaks, screenshots, skills |
 | `agentflow serve RUN_DIR` | View a finished page at http://127.0.0.1:8000 |
-| `agentflow screenshot`, `agentflow contrast`, `agentflow image …` | Helpers the agents use (you can too) |
+| `agentflow screenshot`, `agentflow contrast`, `agentflow image ...` | Helpers the agents use (you can too) |
 
 ## How it fits together
 
@@ -134,7 +136,8 @@ runs/<run>/               workspace/, checkpoints/, variants/, transcripts/, run
 version: 1
 name: svg_animator
 role: producer                  # producer makes things; reviewer checks things
-effort: high                    # model comes from agentflow.yaml unless set (alias or full ID)
+model: default                  # alias from agentflow.yaml or a full model ID
+effort: high
 screenshot_budget: 10           # optional: warn at 10 screenshots per turn, refuse after 20
 tools: [list_files, read_file, write_file, edit_file, render_page, check_contrast]
 skills: [svg-scroll-animation, frontend-design]
@@ -146,17 +149,20 @@ system_prompt: |
   You are a motion designer and creative developer...
 ```
 
+If an agent leaves out `model`, it gets `defaults.model` from `agentflow.yaml`. I set it on every
+agent anyway so it's obvious which ones run on Opus.
+
 Input types are `text` (use `@file.md` to read from a file), `integer`, `file`, `image`, `images`
 (local paths or URLs), and, for workflow inputs, `profile` (a name looked up in a folder such as
 `profiles/industries`, or free text).
 
 | Tool | What it does |
 |---|---|
-| `list_files`, `read_file` | Look at the shared workspace; images are returned so the agent can see them |
+| `list_files`, `read_file` | Look at the shared workspace. Images come back so the agent can see them; `read_file` takes optional `offset` and `limit` (in lines) for big files |
 | `write_file`, `edit_file`, `delete_file` | Change the workspace (paths can't escape it) |
-| `render_page` | Screenshot an HTML file at any width, or at a `scroll_y` position to inspect scroll animations frame by frame (optional `render` extra) |
+| `render_page` | Screenshot an HTML file at any width. A plain call captures one 1280x800 viewport; `scroll_y` looks further down or steps through scroll animations frame by frame, and `full_page` gives a scaled-down layout overview (optional `render` extra) |
 | `check_contrast` | Exact WCAG contrast ratios for colour pairs |
-| `prepare_image` | Inspect, crop, resize, cut out plain backgrounds, export 1×/2× WebP with a `srcset`, strip metadata (never enlarges) |
+| `prepare_image` | Inspect, crop, resize, cut out plain backgrounds, export 1x/2x WebP with a `srcset`, strip metadata (never enlarges) |
 | `read_skill_file` | Added automatically for agents with skills: read a skill's supporting files |
 
 Producers finish with `complete_task` (summary, files, notes for the next agent). Reviewers finish
@@ -190,7 +196,7 @@ steps:
     checkpoint: true           # per-step override
 ```
 
-Later steps reference earlier ones with `${steps.<id>.handoff}` (summary, files, notes, review
+Later steps refer to earlier ones with `${steps.<id>.handoff}` (summary, files, notes, review
 outcome, your feedback) or `.summary`, `.files`, `.notes`, `.verdict`, `.issues`.
 
 In review rounds 2 and later I resume the same reviewer with the producer's updated hand-off, so it
@@ -199,36 +205,37 @@ re-checks its own issues and only re-renders what changed instead of reading eve
 reviewer always starts fresh, because live reviewers aren't saved.
 
 **Variants** run in parallel, each in its own copy of the workspace with its own creative direction
-and review loop. The one you choose becomes the main workspace; the others stay in
+and review loop. The one you choose becomes the main workspace. The others stay in
 `runs/<run>/variants/` for reference.
 
 ## How agents run
 
-**`backend: claude-code` (default)** runs each agent as a Claude Code session (`claude -p`) in its
-workspace folder, using your subscription:
-- **Instructions:** the agent's instructions, your house style and its skills are added to the session.
-- **Tools:** file tools only (reviewers can't write), confined to the workspace, plus the
+**`backend: claude-code` (the default)** runs each agent as a Claude Code session (`claude -p`) in its
+workspace folder, on your subscription:
+- The agent's instructions, your house style and its skills are added to the session.
+- It only gets file tools (reviewers can't write), confined to the workspace, plus the
   `agentflow screenshot` / `agentflow contrast` helpers. Anything else is denied automatically.
-- **Hand-off:** returned as JSON checked against a schema. Feedback and fixes resume the same session.
-- **Billing:** `ANTHROPIC_API_KEY` is removed from the session's environment, so it can't switch to API billing.
+- The hand-off comes back as JSON checked against a schema. Feedback and fixes resume the same session.
+- `ANTHROPIC_API_KEY` is removed from the session's environment, so it can't switch to API billing.
 
 **`backend: api`** calls the Claude API directly with an API key:
 
-- Each agent runs its own tool-use loop over **streamed** requests, with **adaptive thinking** and
+- Each agent runs its own tool-use loop over streamed requests, with adaptive thinking and an
   `effort` per agent.
-- **Prompt caching** covers the system prompt (instructions, house style, skills) and the growing
-  conversation.
-- **Refusal fallbacks** are on by default (`fallbacks: "default"`): if a safety classifier declines
-  a request, the API re-runs it on Anthropic's recommended fallback model. Turn off with
+- Prompt caching covers the system prompt (instructions, house style, skills) and the growing
+  conversation. The cache lasts 5 minutes by default; set `defaults.cache_ttl: 1h` if you often
+  take longer than that at a checkpoint (cache writes cost more, see `agentflow.yaml`).
+- Refusal fallbacks are on by default (`fallbacks: "default"`): if a safety classifier declines
+  a request, the API re-runs it on Anthropic's recommended fallback model. Turn them off with
   `defaults.fallbacks: false` or `--no-fallbacks`.
 - Tool inputs are checked against their schemas before anything runs. A tool call cut off at the
-  token limit is never executed.
+  token limit is never run.
 - Every request's model, the skills' commits, all conversations and all decisions are recorded in
   the run directory.
 
 **Cost:** each step is one or more long agent conversations, and variants multiply that. A full
 `webapp` run with 3 design variants can use several million tokens. `run.json` and the
-end-of-run summary show actual usage. Start with a single workflow and `--dry-run`.
+end-of-run summary show what was actually used. I'd start with a single workflow and `--dry-run`.
 
 ## Development
 
