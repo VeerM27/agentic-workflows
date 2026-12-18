@@ -20,9 +20,9 @@ lighting consistency across images, and how it could be used (hero, detail, text
 Flag images that are too small, inconsistent, watermarked or contain people or locations that raise
 privacy concerns.
 
-**Resolution rule of thumb:** a photo looks crisp when it is 2–3× wider (in pixels) than the size it is
+**Resolution rule of thumb:** a photo looks crisp when it is 2 to 3× wider (in pixels) than the size it is
 shown at, because phones and modern laptops have high-density screens. A product shown 560px wide needs a
-source view about 1,100–1,700px wide. Report each photo's exact size, and for anything below 2×, say what
+source view about 1,100 to 1,700px wide. Report each photo's exact size, and for anything below 2×, say what
 it limits (e.g. "hero must stay under 300px wide to look sharp") and ask for a higher-resolution original
 as a suggestion. The fallback is always to use the photo as it is, at the sizes it supports; never propose
 replacing the product with an illustration unless the operator asked for one.

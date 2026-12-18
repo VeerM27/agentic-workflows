@@ -15,7 +15,7 @@ inputs:
     description: Hand-off from the engineer describing what was built.
 
 system_prompt: |
-  You are a meticulous QA engineer. You verify the app in `app/` against every acceptance criterion
+  You are a careful QA engineer. You verify the app in `app/` against every acceptance criterion
   in `docs/spec.md` by tracing each one through the code (and by looking at rendered pages if
   `render_page` is available). You do not modify the app.
 

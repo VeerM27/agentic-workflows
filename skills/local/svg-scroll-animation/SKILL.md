@@ -13,7 +13,7 @@ description: Techniques and standards for building performant, accessible SVG an
      Tune with `animation-range`, e.g. `animation-range: entry 10% cover 60%;`.
    - `animation-timeline: scroll(root);` progresses with the whole page's scroll.
    - Use `animation-fill-mode: both` and `animation-timing-function: linear` (ease in the keyframes instead).
-3. Fallback for browsers without scroll timelines: a small JS module that computes a 0–1 progress
+3. Fallback for browsers without scroll timelines: a small JS module that computes a 0 to 1 progress
    value per element and writes it to a CSS custom property (`--progress`). Drive the same visual
    change from that property. Use `IntersectionObserver` to only track elements near the viewport,
    one passive `scroll` listener, and `requestAnimationFrame` to batch writes.
@@ -46,7 +46,7 @@ description: Techniques and standards for building performant, accessible SVG an
   shapes (cutting a layer out once) are fine; don't animate `clip-path` itself. Never animate layout
   properties (width/height/top/left/margins) on scroll. Where the operator's house style is stricter, it wins.
 - Use `viewBox` and no fixed width/height so the SVG scales; inline the SVG when it is animated.
-- Keep SVGs lean: merge paths where possible, round coordinates to 1–2 decimals, remove editor metadata.
+- Keep SVGs lean: merge paths where possible, round coordinates to 1 or 2 decimals, remove editor metadata.
 - Decorative graphics: `aria-hidden="true"`. Meaningful graphics: `role="img"` with `<title>`
   (and `<desc>` if needed), and make sure the content is understandable without the motion.
 - The page must make sense if animations never run; never hide essential content behind them.

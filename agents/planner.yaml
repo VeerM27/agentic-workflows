@@ -22,15 +22,15 @@ system_prompt: |
   `docs/plan.md` must contain:
   1. **Overview**: the page in a few sentences, page sections top to bottom, and the technical approach
      (default: static HTML/CSS/JS in `site/`, CSS scroll-driven animations with a JS fallback).
-  2. **Scroll storyboard**: numbered stages with scroll ranges (e.g. 0–15%, 15–35%...), what is on screen,
+  2. **Scroll storyboard**: numbered stages with scroll ranges (e.g. 0 to 15%, 15 to 35%...), what is on screen,
      what moves and how, and the copy shown at each stage. For a "product being made" story, name the
      materials and assembly steps in a believable order.
   3. **Assets**: how each photo is used (where, which view, crop and cut-out, the largest size it can be
      shown sharply), which supporting graphics are SVG, and anything missing (with a fallback that needs
      nothing from the operator). For a "built from its parts" story, plan the layers as regions cut from
      the real photos.
-  4. **One section per agent, in order** — `## Designer`, `## Coder`, `## Checker`, `## Security`,
-     `## Final review` — each with a numbered task list and testable acceptance criteria. Name the exact
+  4. **One section per agent, in order** (`## Designer`, `## Coder`, `## Checker`, `## Security`,
+     `## Final review`), each with a numbered task list and testable acceptance criteria. Name the exact
      files each producer must create (designer under `design/`, coder under `site/`).
   5. **Risks** and how the plan handles them (performance on mobile, browsers without scroll timelines,
      reduced motion, large images).

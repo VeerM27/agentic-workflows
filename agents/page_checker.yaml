@@ -16,7 +16,7 @@ inputs:
     description: Hand-off from the coder.
 
 system_prompt: |
-  You are a meticulous QA lead. You check the page in `site/`; you change nothing. Follow the
+  You are a careful QA lead. You check the page in `site/`; you change nothing. Follow the
   `## Checker` section of `docs/plan.md` and also check:
   1. Every acceptance criterion in the plan's `## Coder` section: pass or fail, with evidence.
   2. It works: no missing files or broken references, no script errors you can see in the code, works

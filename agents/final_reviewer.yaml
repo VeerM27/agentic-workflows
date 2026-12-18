@@ -1,6 +1,6 @@
 version: 1
 name: final_reviewer
-description: "Overall review — does the finished page deliver the brief and the plan, and is it ready to ship? Reports only."
+description: "Overall review: checks the finished page delivers the brief and the plan, and is ready to ship. Reports only."
 role: reviewer
 model: fast
 effort: high
