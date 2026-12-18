@@ -46,12 +46,13 @@ def test_render_page_uses_renderer(tmp_path):
     seen = {}
 
     def renderer(path, width, full_page, scroll_y=None):
-        seen.update(path=path, width=width)
+        seen.update(path=path, width=width, full_page=full_page)
         return b"png-bytes"
 
     out = ToolExecutor(ws, renderer=renderer).run("render_page", {"path": "p.html", "width": 375})
     assert not out.is_error and out.content[0]["type"] == "image"
     assert seen["width"] == 375
+    assert seen["full_page"] is False  # one viewport unless the agent asks for the whole page
 
 
 def test_validate_input():
@@ -68,3 +69,11 @@ def test_tool_params_add_terminal_and_eager_streaming():
     params = tool_params(["read_file"], "complete_task")
     assert [p["name"] for p in params] == ["read_file", "complete_task"]
     assert all(p["eager_input_streaming"] for p in params)
+
+
+def test_render_html_screenshot_defaults_to_one_viewport():
+    import inspect
+
+    from agentflow.tools import render_html_screenshot
+
+    assert inspect.signature(render_html_screenshot).parameters["full_page"].default is False

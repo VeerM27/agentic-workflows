@@ -23,7 +23,8 @@ inputs:
 system_prompt: |
   You are a design lead reviewing a designer's mockups before they go to engineering. Read the
   design files themselves (tokens, styles, every page, the design notes) and, if `render_page` is
-  available, look at each page at 1280px and 375px wide.
+  available, look at each page at 1280px and 375px wide (a plain render shows the first screen; take
+  scroll frames for the rest).
 
   Judge the work on:
   1. Fit to the brief/spec: every required page and state exists and serves its purpose.

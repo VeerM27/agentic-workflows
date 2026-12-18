@@ -395,7 +395,7 @@ def build_parser() -> argparse.ArgumentParser:
     shot.add_argument("--out", required=True, help="PNG file to write")
     shot.add_argument("--width", type=int, default=1280)
     shot.add_argument("--scroll-y", type=int, help="scroll position in pixels (captures one viewport)")
-    shot.add_argument("--full-page", action="store_true", help="capture the whole page (ignored with --scroll-y)")
+    shot.add_argument("--full-page", action="store_true", help="capture the whole page, for a layout overview only; small text won't be readable (ignored with --scroll-y)")
     shot.set_defaults(func=cmd_screenshot)
 
     img = sub.add_parser("image", help="prepare images: info, crop, resize, cutout, export, strip (used by agents)")

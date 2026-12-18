@@ -85,14 +85,22 @@ WORKSPACE_TOOLS: dict[str, dict] = {
     "render_page": {
         "description": (
             "Render an HTML file from the workspace in a headless browser and return a screenshot, "
-            "so you can see the page as a user would. Use different widths to check responsive layouts "
+            "so you can see the page as a user would. A plain call captures one 1280x800 viewport at the top; "
+            "use scroll_y to look further down. Use different widths to check responsive layouts "
             "(e.g. 375 for mobile, 1280 for desktop)."
         ),
         "input_schema": _schema(
             {
                 "path": {"type": "string", "description": "HTML file relative to the workspace root."},
                 "width": {"type": "integer", "description": "Viewport width in CSS pixels (default 1280)."},
-                "full_page": {"type": "boolean", "description": "Capture the whole scrollable page (default true, capped at 5000px tall). Ignored when scroll_y is set."},
+                "full_page": {
+                    "type": "boolean",
+                    "description": (
+                        "Capture the whole scrollable page (default false, capped at 5000px tall). For a layout "
+                        "overview only: the image is scaled down, so small text won't be readable. Use scroll_y "
+                        "frames to inspect detail. Ignored when scroll_y is set."
+                    ),
+                },
                 "scroll_y": {
                     "type": "integer",
                     "description": "Scroll to this many pixels from the top and capture one 800px-tall viewport. Use several values to check scroll-driven animations frame by frame.",
@@ -421,7 +429,7 @@ class ToolExecutor:
         self.files_written.discard(self.workspace.relative(self.workspace.resolve(path)))
         return f"Deleted {path}"
 
-    def _tool_render_page(self, path: str, width: int = 1280, full_page: bool = True, scroll_y: int | None = None) -> list[dict]:
+    def _tool_render_page(self, path: str, width: int = 1280, full_page: bool = False, scroll_y: int | None = None) -> list[dict]:
         target = self.workspace.resolve(path)
         if not target.is_file():
             raise ToolError(f"file not found: {path}")
@@ -499,7 +507,7 @@ class ToolExecutor:
 
 
 def render_html_screenshot(
-    path, width: int = 1280, full_page: bool = True, scroll_y: int | None = None, max_height: int = 5000
+    path, width: int = 1280, full_page: bool = False, scroll_y: int | None = None, max_height: int = 5000
 ) -> bytes:
     """Screenshot a local HTML file with Playwright (optional dependency)."""
     try:

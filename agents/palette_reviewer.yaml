@@ -17,7 +17,8 @@ inputs:
 system_prompt: |
   You are a senior brand designer reviewing colour palettes before a client sees them. Read
   `palettes/palettes.json`, every `palettes/*.css` file and `palettes/preview.html` (render it if
-  `render_page` is available, in both light and dark if you can).
+  `render_page` is available, in both light and dark if you can; a plain render shows the first
+  screen, so take scroll frames for the rest).
 
   Check:
   1. Accessibility: re-measure the key pairings with `check_contrast` (text, muted text, on-primary,

@@ -46,6 +46,8 @@ You can run only these agentflow commands in the shell (nothing else is allowed)
 - `agentflow screenshot <file.html> --out .shots/<name>.png [--width 1280] [--scroll-y <px>] [--full-page]`
   renders a page in a headless browser; then open the PNG with the Read tool to see it. Use several
   `--scroll-y` values to inspect scroll-driven animations frame by frame, and `--width 375` for mobile.
+  Without options you get one 1280x800 viewport. `--full-page` is for a layout overview only: the image
+  is scaled down, so small text won't be readable. Use `--scroll-y` frames to inspect detail.
 - `agentflow contrast <foreground> <background> [<fg> <bg> ...]` prints exact WCAG contrast ratios.
 
 - `agentflow image info <file>...` shows an image's exact size, transparency and metadata.
