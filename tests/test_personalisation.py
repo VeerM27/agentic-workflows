@@ -38,6 +38,13 @@ def test_model_aliases_can_chain_and_unknown_keys_fail(tmp_path):
         load_project(tmp_path / "agentflow.yaml")
 
 
+def test_cache_ttl_defaults_to_5m_and_is_checked(tmp_path):
+    assert load_project(ROOT / "agentflow.yaml").cache_ttl == "5m"
+    (tmp_path / "agentflow.yaml").write_text("version: 1\ndefaults:\n  cache_ttl: 1d\n")
+    with pytest.raises(ProjectError, match="cache_ttl"):
+        load_project(tmp_path / "agentflow.yaml")
+
+
 def test_notify_command_receives_event(tmp_path):
     out = tmp_path / "note.txt"
     (tmp_path / "agentflow.yaml").write_text(f"version: 1\nnotify:\n  command: 'echo $AGENTFLOW_EVENT $AGENTFLOW_STEP > {out}'\n")

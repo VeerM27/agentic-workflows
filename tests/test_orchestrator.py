@@ -178,6 +178,16 @@ def test_human_feedback_at_checkpoint_goes_to_producer_then_reviewer(tmp_path):
     assert (result.run_dir / "checkpoints" / "design.html").exists()
 
 
+def test_cache_ttl_1h_reaches_the_request(tmp_path):
+    client = FakeClient({"ux_designer": [write("p.html", "a"), finish(["p.html"])], "design_reviewer": [review("approve")]})
+    wf, agents = design_workflow()
+    project = api_project()
+    project.cache_ttl = "1h"
+    orch = Orchestrator(wf, agents, project=project, client=client, runs_dir=tmp_path, approver=AutoApprover(), **QUIET)
+    assert orch.run({"brief": "x"}, run_id="c1").status == "done"
+    assert all(c["cache_control"] == {"type": "ephemeral", "ttl": "1h"} for c in client.calls)
+
+
 def test_fresh_each_round_starts_a_new_reviewer(tmp_path):
     client = FakeClient(
         {

@@ -21,6 +21,9 @@ defaults:
   model: default        # alias or full model ID for agents that don't set one
   effort: high          # low | medium | high | xhigh | max (agents can override)
   fallbacks: true       # server-side refusal fallback on models that support it
+  cache_ttl: 5m         # API backend only: prompt cache lifetime, 5m or 1h. Use 1h if you often take
+                        # longer than 5 minutes at a checkpoint. Cache writes then cost 2x the input
+                        # price instead of 1.25x, but a follow-up after a long pause reads from cache.
 
 # Your standing preferences, added to every agent's instructions. Edit this file freely.
 house_style: profiles/house-style.md

@@ -36,6 +36,7 @@ class ProjectConfig:
     default_model: str = "default"
     default_effort: str = "high"
     fallbacks: bool = True
+    cache_ttl: str = "5m"  # API backend prompt-cache lifetime: 5m or 1h
     house_style_path: Path | None = None
     skills_manifest: Path | None = None
     approval_mode: str = "terminal"
@@ -128,6 +129,10 @@ def load_project(path: str | Path | None = None, *, search_from: str | Path = ".
     if skill_audit not in SKILL_AUDIT_MODES:
         raise ProjectError(f"{where}: skills.audit must be one of {sorted(SKILL_AUDIT_MODES)}")
 
+    cache_ttl = defaults.get("cache_ttl", "5m")
+    if cache_ttl not in ("5m", "1h"):
+        raise ProjectError(f"{where}: defaults.cache_ttl must be 5m or 1h")
+
     house_style = rel(data.get("house_style"))
     if house_style and not house_style.is_file():
         raise ProjectError(f"{where}: house_style file not found: {house_style}")
@@ -138,6 +143,7 @@ def load_project(path: str | Path | None = None, *, search_from: str | Path = ".
         default_model=defaults.get("model", "default"),
         default_effort=defaults.get("effort", "high"),
         fallbacks=bool(defaults.get("fallbacks", True)),
+        cache_ttl=cache_ttl,
         house_style_path=house_style,
         skills_manifest=rel(skills.get("manifest")),
         approval_mode=mode,

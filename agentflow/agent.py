@@ -142,9 +142,11 @@ class AgentRunner:
         effort: str | None = None,
         house_style: str = "",
         skills: list | None = None,
+        cache_ttl: str = "5m",
     ):
         self.spec = spec
         self.client = client
+        self.cache_ttl = cache_ttl
         self.workspace = workspace
         self.on_event = on_event or (lambda *a, **k: None)
         self.use_fallbacks = use_fallbacks
@@ -270,6 +272,8 @@ class AgentRunner:
             # each loop iteration only pays full price for new content.
             "cache_control": {"type": "ephemeral"},
         }
+        if self.cache_ttl != "5m":  # 5m is the API default; leave the request as it was
+            params["cache_control"]["ttl"] = self.cache_ttl
         if self.use_fallbacks and self.model in FALLBACK_MODELS:
             # If a safety classifier declines, the API re-runs the request on
             # Anthropic's recommended fallback model instead of returning a refusal.

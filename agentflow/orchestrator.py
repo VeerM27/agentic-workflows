@@ -1177,6 +1177,7 @@ class Orchestrator:
         skill_names = list(dict.fromkeys(spec.skills + ([] if reviewer else step.skills)))
         skills = [self.skills.get(n) for n in skill_names] if skill_names else []
         runner_cls = ClaudeCodeRunner if self.backend == "claude-code" else AgentRunner
+        extra = {"cache_ttl": self.project.cache_ttl} if runner_cls is AgentRunner else {}
         return runner_cls(
             spec,
             self.client,
@@ -1188,6 +1189,7 @@ class Orchestrator:
             effort=spec.effort or self.project.default_effort,
             house_style=self.project.house_style,
             skills=skills,
+            **extra,
         )
 
     def _runner_state_path(self, step_id: str, lane: Lane) -> Path:
